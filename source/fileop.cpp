@@ -958,6 +958,60 @@ bool CreateDirectory(char * path) {
 }
 
 /****************************************************************************
+ * CreateParentFolders
+ *
+ * Creates the folders a file would be in, as far as they are missing:
+ * "dev:/a/b/File.srm" makes "dev:/a" and "dev:/a/b". A path that ends in a
+ * slash ("dev:/a/b/") is all folders. Returns true if all of them exist after.
+ * For a device that is not connected or not writable that simply fails.
+ ***************************************************************************/
+bool CreateParentFolders(const char * filepath)
+{
+	char path[MAXPATHLEN + 1];
+	if(!FormatString(path, sizeof(path), "%s", filepath))
+		return false;
+
+	// Skip the device part: "sd:/" (Wii), "smb:/", or the Wii U's "/vol/external01/", which has no
+	// colon and must not be tried as folders ("/vol" is not ours to create)
+	char * p = path;
+	int device;
+	const char * mountPath = nullptr;
+	if(FindDevice(path, &device))
+		mountPath = platform->getFileSystem()->getMountPath(device);
+
+	if(mountPath != nullptr && mountPath[0] != 0 && strncmp(path, mountPath, strlen(mountPath)) == 0)
+	{
+		p += strlen(mountPath);
+	}
+	else
+	{
+		const char * colon = strchr(path, ':');
+		if(colon)
+			p = path + (colon - path) + 1;
+	}
+	while(*p == '/')
+		p++;
+
+	char * end = strrchr(path, '/'); // the last slash: what follows is the file name
+	if(end == nullptr || end < p)
+		return true; // nothing but the device's root above the file
+
+	for(; p <= end; p++)
+	{
+		if(*p != '/')
+			continue;
+
+		*p = 0;
+		bool ok = CreateDirectory(path);
+		*p = '/';
+
+		if(!ok)
+			return false;
+	}
+	return true;
+}
+
+/****************************************************************************
  * AllocSaveBuffer ()
  * Clear and allocate the savebuffer
  ***************************************************************************/
@@ -1217,6 +1271,10 @@ size_t SaveFile (char * buffer, char *filepath, size_t datasize, bool silent)
 			break;
 
 		FILE * fp = fopen (filepath, "wb");
+
+		// The folder may not exist yet (eg. on a network share just chosen as the save device)
+		if(!fp && CreateParentFolders(filepath))
+			fp = fopen (filepath, "wb");
 
 		if(!fp)
 		{
