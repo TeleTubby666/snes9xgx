@@ -1931,6 +1931,12 @@ static int SaveListTask(void * arg)
 		saves.length = 0; // the save folder's path does not fit: there is nothing to list
 		return 0;
 	}
+	// The save folder may not exist yet (eg. on a network share just chosen as the save device):
+	// make it, instead of asking the user to retry something that can't work
+	char saveDir[MAXPATHLEN + 1];
+	if(FormatString(saveDir, sizeof(saveDir), "%s/", browser.dir))
+		CreateParentFolders(saveDir);
+
 	ParseDirectory(true, false, Memory.ROMFilename); // only this game's files - the folder holds every game's saves
 
 	// find matching files
