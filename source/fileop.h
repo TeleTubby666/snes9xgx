@@ -64,6 +64,7 @@ void FindAndSelectLastLoadedFile();
 int ParseDirectory(bool waitParse = false, bool filter = true, const char * namePrefix = nullptr);
 bool DirExists(const char * path);
 bool CreateDirectory(char * path);
+bool CreateParentFolders(const char * filepath);
 void AllocSaveBuffer();
 void FreeSaveBuffer();
 size_t LoadFile(char * rbuffer, char *filepath, size_t length, size_t buffersize, bool silent);
