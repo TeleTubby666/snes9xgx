@@ -31,6 +31,7 @@
 #include "drivers/Platform.h"
 #include "drivers/FileSystemDriver.h"
 #include "drivers/safestr.h"
+#include "drivers/Logger.h"
 #include "drivers/SmbDriver.h"
 
 #define PARSE_FIRST_BATCH 20
@@ -184,6 +185,7 @@ void StopDeviceChecking()
  ***************************************************************************/
 void HaltParseThread()
 {
+	LOG_INFO("[parse] HaltParseThread");
 	parseHalt = true;
 }
 
@@ -661,9 +663,15 @@ static bool ParseDirEntries(int batchSize)
 
 	int i = 0;
 
+	LOG_INFO("[parse] batch start: size=%d numEntries=%d halt=%d", batchSize, browser.numEntries, (int)parseHalt);
+
 	while(i < batchSize && !parseHalt)
 	{
+		SystemTime::Ticks rdStart = SystemTime::now();
 		entry = readdir(dir);
+		uint32_t rdMs = SystemTime::diffMillisecs(rdStart, SystemTime::now());
+		if(rdMs > 500)
+			LOG_WARN("[parse] slow readdir: %u ms (i=%d)", rdMs, i);
 
 		if(entry == nullptr)
 			break;
@@ -734,6 +742,8 @@ static bool ParseDirEntries(int batchSize)
 	
 		browser.numEntries += i;
 	}
+
+	LOG_INFO("[parse] batch end: added=%d numEntries=%d entryNull=%d halt=%d full=%d", i, browser.numEntries, entry == nullptr, (int)parseHalt, (int)listFull);
 
 	if(entry == nullptr || parseHalt || listFull)
 	{

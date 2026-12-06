@@ -50,6 +50,7 @@
 #include "drivers/Mutex.h"
 #include "drivers/Cond.h"
 #include "drivers/safestr.h"
+#include "drivers/Logger.h"
 
 #ifdef HW_RVL
 #include "drivers/ogc/wii/WiiPlatform.h"
@@ -604,6 +605,19 @@ static bool UpdateGui()
 {
 	if(guiExiting)
 		return false;
+
+	{
+		// Debug heartbeat: the last "[gui] alive" line shows when the GUI thread stopped
+		static SystemTime::Ticks lastBeat = SystemTime::now();
+		static uint32_t frames = 0;
+		frames++;
+		SystemTime::Ticks nowTicks = SystemTime::now();
+		if(SystemTime::diffMillisecs(lastBeat, nowTicks) >= 2000)
+		{
+			LOG_INFO("[gui] alive: frames=%u selIndex=%d numEntries=%d", frames, browser.selIndex, browser.numEntries);
+			lastBeat = nowTicks;
+		}
+	}
 
 	ProcessInputData();
 

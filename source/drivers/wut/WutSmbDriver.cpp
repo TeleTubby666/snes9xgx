@@ -241,7 +241,9 @@ struct SmbDirState
 static DIR_ITER * smb_diropen_r(struct _reent *, DIR_ITER * dirState, const char * path)
 {
 	const char * relPath = RelativePath(path);
+	LOG_INFO("[smb] opendir '%s'", relPath);
 	smb2dir * dir = smb2_opendir(WutSmbDriver::getContext(), relPath);
+	LOG_INFO("[smb] opendir done: %s", dir ? "ok" : "FAILED");
 	if(!dir)
 	{
 		char context[64];
@@ -264,9 +266,17 @@ static int smb_dirreset_r(struct _reent *, DIR_ITER * dirState)
 static int smb_dirnext_r(struct _reent *, DIR_ITER * dirState, char * filename, struct stat * filestat)
 {
 	smb2dir * dir = ((SmbDirState *)dirState->dirStruct)->dir;
+	static uint32_t dirnextCount = 0;
+	SystemTime::Ticks t0 = SystemTime::now();
 	smb2dirent * entry = smb2_readdir(WutSmbDriver::getContext(), dir);
+	uint32_t ms = SystemTime::diffMillisecs(t0, SystemTime::now());
+	if(ms > 500)
+		LOG_WARN("[smb] slow readdir: %u ms", ms);
+	if((++dirnextCount % 200) == 0)
+		LOG_INFO("[smb] readdir #%u", dirnextCount);
 	if(!entry)
 	{
+		LOG_INFO("[smb] readdir end (#%u)", dirnextCount);
 		errno = ENOENT; // no more entries - the standard devoptab end-of-listing signal
 		return -1;
 	}
@@ -279,6 +289,7 @@ static int smb_dirnext_r(struct _reent *, DIR_ITER * dirState, char * filename, 
 
 static int smb_dirclose_r(struct _reent *, DIR_ITER * dirState)
 {
+	LOG_INFO("[smb] closedir");
 	smb2_closedir(WutSmbDriver::getContext(), ((SmbDirState *)dirState->dirStruct)->dir);
 	return 0;
 }
