@@ -276,7 +276,7 @@ static int smb_dirnext_r(struct _reent *, DIR_ITER * dirState, char * filename, 
 {
 	smb2dir * dir = ((SmbDirState *)dirState->dirStruct)->dir;
 	static uint32_t dirnextCount = 0;
-	SystemTime::Ticks t0 = SystemTime::now();
+	Ticks t0 = SystemTime::now();
 	smb2dirent * entry = smb2_readdir(WutSmbDriver::getContext(), dir);
 	uint32_t ms = SystemTime::diffMillisecs(t0, SystemTime::now());
 	if(ms > 500)
