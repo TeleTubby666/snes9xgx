@@ -608,10 +608,10 @@ static bool UpdateGui()
 
 	{
 		// Debug heartbeat: the last "[gui] alive" line shows when the GUI thread stopped
-		static SystemTime::Ticks lastBeat = SystemTime::now();
+		static Ticks lastBeat = SystemTime::now();
 		static uint32_t frames = 0;
 		frames++;
-		SystemTime::Ticks nowTicks = SystemTime::now();
+		Ticks nowTicks = SystemTime::now();
 		if(SystemTime::diffMillisecs(lastBeat, nowTicks) >= 2000)
 		{
 			LOG_INFO("[gui] alive: frames=%u selIndex=%d numEntries=%d", frames, browser.selIndex, browser.numEntries);

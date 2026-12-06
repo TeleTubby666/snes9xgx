@@ -667,7 +667,7 @@ static bool ParseDirEntries(int batchSize)
 
 	while(i < batchSize && !parseHalt)
 	{
-		SystemTime::Ticks rdStart = SystemTime::now();
+		Ticks rdStart = SystemTime::now();
 		entry = readdir(dir);
 		uint32_t rdMs = SystemTime::diffMillisecs(rdStart, SystemTime::now());
 		if(rdMs > 500)
